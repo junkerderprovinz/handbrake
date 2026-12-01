@@ -40,11 +40,19 @@ ENV TITLE="HandBrake" \
 
 # handbrake installs /usr/bin/ghb and handbrake-cli /usr/bin/HandBrakeCLI, both
 # from Ubuntu's universe component, which is added only when it is missing.
+#
+# The upgrade takes the fixes Ubuntu and Docker have published since
+# LinuxServer built the base. Its edits to package config files such as
+# sudoers are kept, and xvfb is held because the base replaces its Xvfb with
+# a patched build that an upgraded package would overwrite.
 RUN set -eux; \
     if ! grep -qE '^Components:.*\buniverse\b' /etc/apt/sources.list.d/ubuntu.sources; then \
         sed -i '/^Components:/ s/$/ universe/' /etc/apt/sources.list.d/ubuntu.sources; \
     fi; \
     apt-get update; \
+    apt-mark hold xvfb; \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+        -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         handbrake \
         handbrake-cli \
