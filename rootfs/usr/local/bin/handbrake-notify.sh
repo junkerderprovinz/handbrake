@@ -7,10 +7,9 @@
 # These are desktop notifications drawn by dunst inside the streamed session,
 # visible while the HandBrake tab is open. jlesage's image raises browser
 # notifications through a bridge in its web client; the Selkies client has none,
-# and adding one would mean forking /usr/share/selkies/web, which the base
-# recreates on every start.
+# and Selkies serves the client from its own binary.
 #
-# The session runs as abc under its own dbus-launch, so its DISPLAY and
+# The session runs as abc on a bus its window manager starts, so its DISPLAY and
 # DBUS_SESSION_BUS_ADDRESS are not in this environment: /defaults/autostart
 # writes them to /run/handbrake/session-env and this script reads them back.
 set -u

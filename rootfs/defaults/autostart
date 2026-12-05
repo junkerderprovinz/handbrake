@@ -1,8 +1,9 @@
 #!/bin/sh
-# openbox runs this with /bin/sh (dash) whatever the shebang says, and a bashism
-# such as [[ ]] only prints "[[: not found" while the rest keeps running.
-# init-handbrake copies the file to /config/.config/openbox/autostart on every
-# start, so an image update always ships a fresh copy.
+# The Selkies window manager runs this with /bin/sh (dash) whatever the shebang
+# says, and a bashism such as [[ ]] only prints "[[: not found" while the rest
+# keeps running. init-handbrake copies the file to
+# /config/.config/openbox/autostart on every start, so an image update always
+# ships a fresh copy.
 
 if [ -f /config/.profile.d/handbrake-theme.sh ]; then
     # shellcheck disable=SC1091
@@ -29,7 +30,7 @@ export LC_ALL="${LC_ALL:-en_US.UTF-8}"
 
 echo "[handbrake-autostart] GTK_THEME=$GTK_THEME XDG_CONFIG_HOME=$XDG_CONFIG_HOME LANG=$LANG" >&2
 
-# The Selkies base starts Xvfb with no keymap. The web client pastes by typing
+# Selkies starts its Xvfb with no keymap. The web client pastes by typing
 # Shift_L plus the lowercase keysym, and without a keymap Shift_L never binds,
 # so every pasted capital arrives in lowercase. A full keymap fixes that.
 if setxkbmap_out=$(setxkbmap -display "${DISPLAY:-:1}" -layout "${KEYBOARD_LAYOUT:-us}" 2>&1); then
@@ -58,8 +59,8 @@ GUI_LOG="/config/handbrake-gui.log"
 : > "${GUI_LOG}" 2>/dev/null || true
 
 # The s6-supervised watch daemon runs outside this desktop session and therefore
-# has neither its DISPLAY nor its D-Bus address (startwm.sh wraps the session in
-# `dbus-launch --exit-with-session`, so the bus address only exists in here).
+# has neither its DISPLAY nor its D-Bus address (the window manager starts the
+# session bus, so the bus address only exists in here).
 # Hand both over through a file init-handbrake-web pre-created with abc
 # ownership; handbrake-notify.sh reads it back. Single quotes because a D-Bus
 # address contains "=" and "," and must survive being sourced verbatim.
@@ -70,7 +71,7 @@ GUI_LOG="/config/handbrake-gui.log"
 } > /run/handbrake/session-env 2>/dev/null \
     || echo "[handbrake-autostart] could not write /run/handbrake/session-env, desktop notifications will stay silent" >&2
 
-# dunst ships in the Selkies base but nothing starts it. Its style comes from
+# The image installs dunst but nothing else starts it. Its style comes from
 # /config/.config/dunst/dunstrc, written by handbrake-web.sh from HANDBRAKE_THEME.
 case "$(printf '%s' "${WEB_NOTIFICATION:-0}" | tr '[:upper:]' '[:lower:]')" in
     1|true|yes|on)

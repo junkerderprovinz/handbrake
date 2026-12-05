@@ -2,12 +2,10 @@
 # Opens a terminal on the Selkies web desktop, bound to Ctrl+Alt+T by
 # handbrake-web.sh when WEB_TERMINAL=1.
 #
-# A keybind, because the base's openbox rc.xml maximises every window, so
-# HandBrake covers the desktop and the root menu with its xterm entry can never
-# be right-clicked. xterm, because the Selkies web client has no terminal page
-# and adding one would mean forking /usr/share/selkies/web, which the base
-# recreates on every start; xterm ships in the base and streams like the rest
-# of the desktop.
+# A keybind, because HandBrake's maximised window covers the desktop and every
+# menu that could start a terminal. xterm, because the Selkies web client has no
+# terminal page and Selkies serves the client from its own binary; xterm ships
+# in the base and streams like the rest of the desktop.
 set -u
 
 SHELL_PATH="${WEB_TERMINAL_SHELL_PATH:-/bin/bash}"

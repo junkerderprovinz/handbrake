@@ -425,16 +425,17 @@ straight from the Selkies desktop and needs no configuration at all.
 
 | Variable | Default | Description |
 |---|---|---|
-| `WEB_FILE_MANAGER` | `1` | Serves the data folders at `https://<host>:3001/files/` for browsing, download and upload. `0` removes the endpoint and the sidebar panel |
-| `WEB_FILE_MANAGER_ALLOWED_PATHS` | `AUTO` | `AUTO` publishes the watch folders, the output folder and `/storage`, whichever exist. Otherwise a comma-separated list of absolute paths |
-| `WEB_FILE_MANAGER_DENIED_PATHS` | empty | Comma-separated paths inside the allowed ones that answer `403` |
+| `WEB_FILE_MANAGER` | `1` | Serves one data folder in the sidebar's file panel and at `https://<host>:3001/api/files/` for browsing, download and upload. `0` turns both off |
+| `WEB_FILE_MANAGER_ALLOWED_PATHS` | `AUTO` | The candidates for that folder. `AUTO` means the watch folders, the output folder and `/storage`, whichever exist. Otherwise a comma-separated list of absolute paths. The first one the container can write is served |
+| `WEB_FILE_MANAGER_DENIED_PATHS` | empty | Comma-separated paths that must stay hidden. Selkies cannot hide part of a folder, so if one of them lies inside the served folder, the file manager stays off |
 | `WEB_TERMINAL` | `0` | `1` enables a terminal on the web desktop with **Ctrl+Alt+T**. `0` disables every terminal program in the container |
 | `WEB_TERMINAL_SHELL_PATH` | `/bin/bash` | The shell that terminal opens |
 | `WEB_NOTIFICATION` | `0` | `1` shows a popup on the web desktop when a conversion finishes or fails |
 
 **File manager.** Upload a video in the browser and it lands in `/watch`, where
-the watch-folder daemon picks it up; browse `/output` and download the result
-without touching a share. `/config` is refused as an allowed path even if you ask
+the watch-folder daemon picks it up. Selkies serves a single folder, so with the
+default settings `/output` is not in the browser; to download results there
+instead, set `WEB_FILE_MANAGER_ALLOWED_PATHS=/output`. `/config` is refused as an allowed path even if you ask
 for it explicitly, because it holds the WebUI's TLS private key. If you expose
 this container beyond your LAN, set `CUSTOM_USER` and `PASSWORD`.
 
@@ -662,10 +663,11 @@ If the job log names a software encoder, your preset is a hardware preset the
 container did not override, or your custom args set `--encoder` themselves;
 custom args are applied last and win.
 
-**`/files/` is empty or returns 404.** Check the startup log:
-`docker logs handbrake 2>&1 | grep handbrake-web`. Every published folder is
-listed there as `/files/<name>/ -> <path>`. A folder that is not mounted is not
-published. If a path was refused, the log says why.
+**`/api/files/` is empty or returns 404.** Check the startup log:
+`docker logs handbrake 2>&1 | grep handbrake-web`. The served folder is listed
+there as `the sidebar and /api/files/ serve <path>`. A folder that is not mounted or
+not writable is skipped. If a path was refused, or a denied path turned the file
+manager off, the log says why.
 
 **A conversion never starts and the log mentions the staging directory.** The
 staging directory is not writable. Fix the owner of the mapped host folder

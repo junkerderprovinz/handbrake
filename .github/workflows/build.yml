@@ -157,7 +157,7 @@ jobs:
           echo "== the desktop's folders in /config belong to the container user =="
           for d in /config/.cache /config/.local /config/.local/share; do
             owner=$(docker exec "$name" stat -c %U "$d")
-            [ "$owner" = abc ] || fail "$d belongs to $owner, so openbox and ghb cannot write there"
+            [ "$owner" = abc ] || fail "$d belongs to $owner, so the session and ghb cannot write there"
           done
 
           echo "== dark theme =="
@@ -321,31 +321,23 @@ jobs:
           [ "$auth" = "200" ] || fail "expected 200 with credentials, got '${auth}'"
 
           echo "== web file manager =="
-          aliases=$(docker exec "$name" sh -c 'grep -c "alias /run/handbrake/webfm/;" /etc/nginx/sites-available/default' || echo 0)
-          [ "$aliases" = "2" ] || fail "expected the farm alias in both nginx server blocks, found ${aliases}. Did init-handbrake-web run before init-nginx?"
-          docker exec "$name" sh -c 'test -L /run/handbrake/webfm/output && test -L /run/handbrake/webfm/watch' \
-            || fail "the file-manager farm is missing the /output or /watch symlink"
-          $CURL https://localhost:3101/files/ | grep -q 'output' \
-            || fail "/files/ does not list the output folder"
-          upload=$(docker exec "$name" cat /run/s6/container_environment/FILE_MANAGER_PATH 2>/dev/null || echo "")
-          [ "$upload" = "/watch" ] || fail "expected sidebar uploads to land in /watch, got '${upload}'"
-
-          echo "== denied paths =="
-          docker exec "$name" sh -c 'mkdir -p /output/private /output/publicish; echo x > /output/private/secret.txt; echo y > /output/publicish/ok.txt'
-          d1=$($CURL -o /dev/null -w '%{http_code}' https://localhost:3101/files/output/private/ || true)
-          d2=$($CURL -o /dev/null -w '%{http_code}' https://localhost:3101/files/output/private/secret.txt || true)
-          d3=$($CURL -o /dev/null -w '%{http_code}' https://localhost:3101/files/output/publicish/ || true)
-          [ "$d1" = "403" ] || fail "denied directory returned ${d1}, expected 403"
-          [ "$d2" = "403" ] || fail "denied file returned ${d2}, expected 403"
-          [ "$d3" = "200" ] || fail "a sibling of the denied path returned ${d3}, expected 200, so the deny location is over-matching"
+          root=$(docker exec "$name" cat /run/s6/container_environment/FILE_MANAGER_PATH 2>/dev/null || echo "")
+          [ "$root" = "/watch" ] || fail "expected Selkies to serve /watch, got '${root}'"
+          docker logs "$name" 2>&1 | grep -q 'not published, Selkies serves a single folder:.*/output' \
+            || fail "the log does not say that /output stays unpublished"
+          # A .txt is not a video, so the watch daemon leaves it alone.
+          docker exec "$name" sh -c 'echo probe > /watch/fm-probe.txt && chown abc:abc /watch/fm-probe.txt'
+          $CURL https://localhost:3101/api/files/ | grep -q 'fm-probe.txt' \
+            || fail "/api/files/ does not list a file placed in /watch"
+          docker exec "$name" rm -f /watch/fm-probe.txt
 
           echo "== web terminal =="
           mode=$(docker exec "$name" stat -c '%A' /usr/bin/xterm)
           case "$mode" in -rwx*) : ;; *) fail "WEB_TERMINAL=1 but /usr/bin/xterm is ${mode}" ;; esac
-          docker exec "$name" sh -c 'grep -q handbrake-terminal.sh /config/.config/openbox/rc.xml' \
-            || fail "the Ctrl+Alt+T keybind is not in /config/.config/openbox/rc.xml"
-          kb=$(docker exec "$name" sh -c 'grep -c "</keyboard>" /config/.config/openbox/rc.xml')
-          [ "$kb" = "1" ] || fail "openbox rc.xml has ${kb} </keyboard> elements, so the keybind insertion corrupted it"
+          docker exec "$name" sh -c 'grep -q handbrake-terminal.sh /etc/xdg/openbox/rc.xml' \
+            || fail "the Ctrl+Alt+T keybind is not in /etc/xdg/openbox/rc.xml"
+          kb=$(docker exec "$name" sh -c 'grep -c "<default/>" /etc/xdg/openbox/rc.xml')
+          [ "$kb" = "1" ] || fail "rc.xml has ${kb} <default/> elements, so the keybind insertion corrupted it"
 
           echo "== notifications =="
           docker exec "$name" sh -c 'pgrep -x dunst >/dev/null' || fail "WEB_NOTIFICATION=1 but dunst is not running"
@@ -434,7 +426,7 @@ jobs:
             [ "$up" -eq 1 ] || fail "the WebUI did not respond within 180s"
           }
 
-          # svc-handbrake-watch and svc-nginx are independent longruns, so an
+          # svc-handbrake-watch and svc-selkies are independent longruns, so an
           # answering WebUI says nothing about the watch daemon's startup lines.
           wait_for_log() {
             local pattern="$1" timeout="${2:-30}" deadline

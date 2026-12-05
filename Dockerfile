@@ -12,7 +12,7 @@
 # Its universe component carries HandBrake 1.11, fresher than the official
 # handbrake-releases PPA, which has published nothing past focal.
 # renovate: datasource=docker depName=ghcr.io/linuxserver/baseimage-selkies
-ARG BASE_TAG=ubunturesolute@sha256:d4ae325a438128738bfb058ef4f8e9b08ff11233e450944c40c6de23d317b7c7
+ARG BASE_TAG=ubunturesolute@sha256:0875db2b19baa803ea53826a3d30ea34787b410ba21e8734a0de4467b697aa1f
 
 FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
 
@@ -23,34 +23,50 @@ LABEL org.opencontainers.image.source="https://github.com/junkerderprovinz/handb
 LABEL org.opencontainers.image.licenses="AGPL-3.0-only"
 LABEL org.opencontainers.image.vendor="junkerderprovinz"
 
+# Dashboards that read container labels list HandBrake with these. The address
+# depends on the host, so the template sets homepage.href.
+LABEL homepage.group="Media" \
+      homepage.name="HandBrake" \
+      homepage.icon="https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/handbrake/icon.png" \
+      homepage.description="Video converter with a watch folder" \
+      glance.name="HandBrake" \
+      glance.icon="https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/handbrake/icon.png" \
+      glance.description="Video converter with a watch folder"
+
 # TITLE feeds the PWA manifest and SELKIES_UI_TITLE the tab and sidebar title;
 # this base needs both.
 #
 # Selkies turns basic auth on by default and will not start without a password,
 # so SELKIES_ENABLE_BASIC_AUTH=false keeps a container without one free of a
-# login; a real CUSTOM_USER/PASSWORD still enables nginx basic auth.
+# login; a real CUSTOM_USER/PASSWORD still makes Selkies ask for HTTP basic
+# auth.
 #
 # RESTART_APP stays off, unlike the sibling Selkies images: rootfs/defaults/
 # autostart supervises the GUI itself with a fast-exit counter and a capped
-# backoff, and two supervisors would race for the same process. If that loop is
-# ever removed, set RESTART_APP=true here and launch ghb without `exec`.
+# backoff. The window manager would only rerun the autostart once everything it
+# started has exited, and the dunst it may start never does.
+#
+# HandBrake is the only app, so SELKIES_SESSION_SWITCH takes the switch to the
+# Selkies desktop shell out of the window menus. SELKIES_APP_LOGS keeps the
+# autostart's status lines in the container log, where the base would discard
+# them.
 ENV TITLE="HandBrake" \
     SELKIES_UI_TITLE="HandBrake" \
-    SELKIES_ENABLE_BASIC_AUTH="false"
+    SELKIES_ENABLE_BASIC_AUTH="false" \
+    SELKIES_SESSION_SWITCH="false" \
+    SELKIES_APP_LOGS="true"
 
 # handbrake installs /usr/bin/ghb and handbrake-cli /usr/bin/HandBrakeCLI, both
 # from Ubuntu's universe component, which is added only when it is missing.
 #
 # The upgrade takes the fixes Ubuntu and Docker have published since
 # LinuxServer built the base. Its edits to package config files such as
-# sudoers are kept, and xvfb is held because the base replaces its Xvfb with
-# a patched build that an upgraded package would overwrite.
+# sudoers are kept.
 RUN set -eux; \
     if ! grep -qE '^Components:.*\buniverse\b' /etc/apt/sources.list.d/ubuntu.sources; then \
         sed -i '/^Components:/ s/$/ universe/' /etc/apt/sources.list.d/ubuntu.sources; \
     fi; \
     apt-get update; \
-    apt-mark hold xvfb; \
     DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
         -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -64,8 +80,8 @@ RUN set -eux; \
         hicolor-icon-theme \
         # ghb probes the desktop portal over the session bus.
         dbus-x11 \
-        # xsetroot paints the desktop background. The Selkies base starts Xvfb
-        # with no keymap, and without one the web client's paste path never
+        # xsetroot paints the desktop background. Selkies starts its Xvfb with
+        # no keymap, and without one the web client's paste path never
         # binds Shift, so pasted capitals arrive in lowercase
         # (junkerderprovinz/krusader#27).
         x11-xserver-utils \
@@ -83,8 +99,9 @@ RUN set -eux; \
         # procps supplies pgrep, which svc-handbrake-ready and the CI smoke gate
         # use to prove that ghb is alive.
         procps \
-        # openbox-xdg-autostart needs PyXDG.
-        python3-xdg; \
+        # Draws WEB_NOTIFICATION's desktop notifications. The base does not
+        # ship it.
+        dunst; \
     fc-cache -f >/dev/null 2>&1 || true; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
@@ -155,25 +172,18 @@ RUN set -eux; \
     mkdir -p /storage /watch /watch2 /watch3 /watch4 /watch5 /output /staging; \
     chmod 0777 /watch /watch2 /watch3 /watch4 /watch5 /output /staging
 
-# The base serves the web client without a cache header, so browsers keep the
-# page for days and show a black "connecting" screen while the container is
-# stopped. no-cache makes every load ask the container first.
-RUN set -eux; \
-    conf=/defaults/default.conf; \
-    grep -q 'location SUBFOLDER {' "$conf"; \
-    sed -i 's|^\( *\)location SUBFOLDER {|&\n\1  add_header Cache-Control "no-cache" always;|' "$conf"
-
 COPY rootfs/ /
 
-# rootfs/ ships svc-xorg/dependencies.d/init-dpi so the oneshot settles the DPI
-# before Xvfb starts. If a base update renamed svc-xorg, the COPY above
+# rootfs/ orders init-dpi, init-handbrake and init-handbrake-web before
+# svc-selkies, which reads the DPI, the autostart and FILE_MANAGER_PATH when it
+# starts the session. If a base update renamed svc-selkies, the COPY above
 # would create a service directory with no `type` file, s6-rc-compile would
 # abort and every container would exit at boot while the build stays green.
 # Checking for the base's own `type` file turns that into a build error.
 RUN set -eux; \
-    t=/etc/s6-overlay/s6-rc.d/svc-xorg/type; \
-    [ -f "$t" ] || { echo "ERROR: $t missing, the selkies base renamed or dropped svc-xorg; re-point rootfs/etc/s6-overlay/s6-rc.d/svc-xorg/dependencies.d/init-dpi at the new service"; exit 1; }; \
-    echo "handbrake: dpi oneshot ordered before svc-xorg"
+    t=/etc/s6-overlay/s6-rc.d/svc-selkies/type; \
+    [ -f "$t" ] || { echo "ERROR: $t missing, the selkies base renamed or dropped svc-selkies; re-point rootfs/etc/s6-overlay/s6-rc.d/svc-selkies/dependencies.d at the new service"; exit 1; }; \
+    echo "handbrake: init oneshots ordered before svc-selkies"
 
 # Init-log banner. tr drops Windows CR bytes so the block characters render
 # whichever editor saved the file.
@@ -192,8 +202,8 @@ RUN set -eux; \
         sed -i -e '/To support LSIO projects visit:/d' -e '\#linuxserver\.io/donate#d' "$run"; \
     fi
 
-# init-nginx copies /usr/share/selkies/www/icon.png to favicon.ico and icon.png
-# in the web root on every start, so replacing that one PNG brands the whole
+# init-selkies-config hands /usr/share/selkies/www/icon.png to Selkies as
+# SELKIES_UI_ICON on every start, so replacing that one PNG brands the whole
 # web UI. The check fails the build if the base moves it.
 COPY .github/assets/icon.png /usr/local/share/handbrake-icon.png
 RUN set -eux; \
@@ -221,8 +231,7 @@ RUN chmod +x \
     /etc/s6-overlay/s6-rc.d/init-handbrake-web-post/run \
     /etc/s6-overlay/s6-rc.d/svc-handbrake-watch/run \
     /etc/s6-overlay/s6-rc.d/svc-handbrake-ready/run \
-    /defaults/autostart \
-    /defaults/startwm.sh
+    /defaults/autostart
 
 # The watch daemon traps SIGTERM to cancel a running transcode and remove its
 # partial output; s6's default of 3 s would SIGKILL through that cleanup.
@@ -282,24 +291,29 @@ ENV AUTOMATED_CONVERSION_ACTIVE_HOURS=
 # The WEB_* variables of jlesage/docker-handbrake, mapped by handbrake-web.sh
 # onto what the Selkies base already provides.
 #
-# WEB_FILE_MANAGER               1 (default) publishes the data mounts at
-#                                https://<host>:3001/files/ for browsing,
-#                                download and upload; 0 removes the endpoint
-#                                and the sidebar panel. On by default (jlesage:
-#                                off) because anyone who reaches the WebUI
-#                                already has a desktop with the same files.
+# WEB_FILE_MANAGER               1 (default) publishes one data folder in the
+#                                sidebar and at
+#                                https://<host>:3001/api/files/ for browsing,
+#                                download and upload; 0 turns both off. On by
+#                                default (jlesage: off) because anyone who
+#                                reaches the WebUI already has a desktop with
+#                                the same files.
 # WEB_FILE_MANAGER_ALLOWED_PATHS AUTO means the watch folders, the output
 #                                folder and /storage, whichever exist; otherwise
 #                                a comma-separated list of absolute paths.
-#                                /config is refused because it holds the
-#                                WebUI's TLS private key.
-# WEB_FILE_MANAGER_DENIED_PATHS  Comma-separated paths inside the allowed ones
-#                                that answer 403.
+#                                Selkies serves a single folder, the first of
+#                                them the container user can write. /config is
+#                                refused because it holds the WebUI's TLS
+#                                private key.
+# WEB_FILE_MANAGER_DENIED_PATHS  Comma-separated paths that must stay hidden.
+#                                Selkies cannot hide part of its folder, so one
+#                                inside the published folder turns the file
+#                                manager off.
 # WEB_TERMINAL                   0 (default) makes the base chmod every terminal
 #                                binary to 0000; 1 enables Ctrl+Alt+T on the
 #                                web desktop. The keybind is needed because the
-#                                maximised HandBrake window hides the openbox
-#                                root menu.
+#                                maximised HandBrake window covers the desktop
+#                                and its menu.
 # WEB_TERMINAL_SHELL_PATH        Shell for that terminal. bash rather than
 #                                jlesage's /bin/sh, which is dash here, with no
 #                                history and no line editing.

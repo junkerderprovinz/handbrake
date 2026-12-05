@@ -1,10 +1,9 @@
 #!/usr/bin/with-contenv bash
 # shellcheck shell=bash
 # Config bootstrap, theme, mounts and the GPU seam. Ordered after the base's
-# init-selkies-config, which rewrites parts of /config and restores
-# /etc/xdg/openbox/rc.xml from a .bak on every start, so anything written
-# earlier could be undone. That is also why this repo has no cont-init.d
-# scripts.
+# init-selkies-config, which rewrites parts of /config on every start, so
+# anything written earlier could be undone. That is also why this repo has no
+# cont-init.d scripts.
 set -e
 
 log() { echo "[init-handbrake] $*"; }
@@ -27,26 +26,19 @@ cp -af /defaults/autostart "${CONFIG_HOME}/openbox/autostart"
 chmod 0755 "${CONFIG_HOME}/openbox/autostart"
 log "autostart synced from /defaults/autostart"
 
-# No title bar on ghb's main window, as in krusader and jdownloader. ghb's
-# WM_CLASS is its GTK4 application id "fr.handbrake.ghb" (checked with xprop),
-# not "Ghb". The rule is limited to type="normal" because ghb's dialogs share
-# that WM_CLASS and should keep their decorations and natural size.
-RC=/etc/xdg/openbox/rc.xml
-if [ -f "${RC}" ]; then
-    python3 - "${RC}" <<'PYEOF' && log "openbox rc.xml: decor=no on ghb's main window" || log "openbox rc.xml patch failed (non-fatal)"
-import sys
-rc = sys.argv[1]
-s = open(rc).read()
-rule = '  <application class="fr.handbrake.ghb" type="normal"><decor>no</decor><maximized>yes</maximized></application>\n'
-if 'class="fr.handbrake.ghb"' not in s and '</applications>' in s:
-    s = s.replace('</applications>', rule + '</applications>', 1)
-    open(rc, 'w').write(s)
-PYEOF
-fi
+# The Selkies window manager reads openbox's rc.xml. Its rule takes the title
+# bar off ghb's main window, as in krusader and jdownloader. ghb's WM_CLASS is
+# its GTK4 application id "fr.handbrake.ghb" (checked with xprop), not "Ghb".
+# The rule is limited to type="normal" because ghb's dialogs share that
+# WM_CLASS and should keep their decorations and natural size.
+# handbrake-web.sh adds the terminal keybind to this copy.
+mkdir -p /etc/xdg/openbox
+cp -f /defaults/rc.xml /etc/xdg/openbox/rc.xml
+chmod 0644 /etc/xdg/openbox/rc.xml
 
 /usr/local/bin/handbrake-theme.sh "${HANDBRAKE_THEME:-dark}" || log "theme hook failed (non-fatal)"
 
-# The desktop session is started by svc-de, which inherits the s6 container
+# The session is started by svc-selkies, which inherits the s6 container
 # environment; the profile snippet in /config covers the paths that do not.
 if [ -f /config/.profile.d/handbrake-theme.sh ]; then
     _gtk=$(grep '^export GTK_THEME=' /config/.profile.d/handbrake-theme.sh | head -1 | cut -d= -f2- | tr -d '"')

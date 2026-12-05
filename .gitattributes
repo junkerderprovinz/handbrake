@@ -3,9 +3,9 @@
 .github/assets/banner-raw.txt text eol=lf
 
 # Everything under rootfs/ ships into the Linux image: extensionless s6-rc.d
-# service scripts (run / up / type), the openbox autostart, the session starter
-# and configs. No binaries live here — pin the whole tree to LF so a CRLF
-# checkout on Windows can never break a shebang inside the image.
+# service scripts (run / up / type), the autostart, the window manager's
+# rc.xml and configs. No binaries live here, so the whole tree is pinned to LF
+# and a CRLF checkout on Windows cannot break a shebang inside the image.
 rootfs/** text eol=lf
 
 # Workflows are parsed by GitHub's YAML reader and by shellcheck in CI.
