@@ -323,11 +323,11 @@ jobs:
           echo "== web file manager =="
           root=$(docker exec "$name" cat /run/s6/container_environment/FILE_MANAGER_PATH 2>/dev/null || echo "")
           [ "$root" = "/watch" ] || fail "expected Selkies to serve /watch, got '${root}'"
-          docker logs "$name" 2>&1 | grep -q 'not published, Selkies serves a single folder:.*/output' \
+          grep -q 'not published, Selkies serves a single folder:.*/output' <<< "$(docker logs "$name" 2>&1)" \
             || fail "the log does not say that /output stays unpublished"
           # A .txt is not a video, so the watch daemon leaves it alone.
           docker exec "$name" sh -c 'echo probe > /watch/fm-probe.txt && chown abc:abc /watch/fm-probe.txt'
-          $CURL https://localhost:3101/api/files/ | grep -q 'fm-probe.txt' \
+          grep -q 'fm-probe.txt' <<< "$($CURL https://localhost:3101/api/files/)" \
             || fail "/api/files/ does not list a file placed in /watch"
           docker exec "$name" rm -f /watch/fm-probe.txt
 
