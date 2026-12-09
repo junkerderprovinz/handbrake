@@ -5,6 +5,10 @@ name: Build & Push
 # manifest on GHCR. Docker Hub joins once the DOCKERHUB_USERNAME variable and
 # the DOCKERHUB_TOKEN secret are both set. The arm64 job runs on an arm64
 # runner because a transcode under QEMU would time the gate out.
+#
+# A push to main gets edge, and latest too when every commit since the newest
+# release came from a Renovate pull request. A change of our own waits on edge
+# for the next release.
 
 on:
   push:
@@ -14,7 +18,8 @@ on:
   pull_request:
     branches: [ main ]
   # Weekly and on demand, the newest release is rebuilt without the layer
-  # cache to pick up updates of the Selkies base.
+  # cache to pick up updates of the Selkies base, or main when it is ahead by
+  # Renovate commits only.
   schedule:
     - cron: '0 4 * * 0'
   workflow_dispatch:
@@ -23,10 +28,18 @@ env:
   IMAGE_NAME: handbrake
 
 jobs:
-  # Rebuilds refresh the newest release, which is what people run, not the
-  # tip of main.
+  state:
+    if: github.event_name != 'pull_request' && github.ref_type != 'tag'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: junkerderprovinz/junkerderprovinz/.github/workflows/release-state.yml@59ddd6f5a35ac6f4a3e623b1a0b2263b8158b191 # main
+
+  # Rebuilds refresh the newest release, which is what people run, unless main
+  # has moved on by Renovate commits alone and latest already carries it.
   release:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: state
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.state.outputs.components-only != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -103,7 +116,7 @@ jobs:
             BUILD_SHA=${{ needs.release.outputs.sha || github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
           cache-from: type=gha,scope=build-${{ matrix.arch }}
-          no-cache: ${{ needs.release.outputs.tag != '' }}
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
 
       # A green build only proves the image builds. This proves it boots, serves
       # the WebUI, keeps the GUI alive, applies the dark theme and transcodes.
@@ -623,7 +636,7 @@ jobs:
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=build-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=build-${{ matrix.arch }}
-          no-cache: ${{ needs.release.outputs.tag != '' }}
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
 
       - name: Export digest
         if: github.event_name != 'pull_request'
@@ -642,7 +655,7 @@ jobs:
           retention-days: 1
 
   merge:
-    needs: [ release, build ]
+    needs: [ state, release, build ]
     if: ${{ !failure() && !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
@@ -682,22 +695,29 @@ jobs:
         if: github.ref_type == 'tag'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Is this the newest release tag?
-        id: newest
-        if: github.ref_type == 'tag'
+      - name: Does this build move latest?
+        id: latest
+        env:
+          REBUILD_TAG: ${{ needs.release.outputs.tag }}
+          COMPONENTS_ONLY: ${{ needs.state.outputs.components-only }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          git fetch --tags --force --quiet
-          newest=$(git tag -l | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          echo "this tag: ${GITHUB_REF_NAME}"
-          echo "newest:   ${newest}"
-          if [ "$newest" = "${GITHUB_REF_NAME}" ]; then
-            echo "is_newest=true" >> "$GITHUB_OUTPUT"
-            echo "-> this build moves :latest"
-          else
-            echo "is_newest=false" >> "$GITHUB_OUTPUT"
-            echo "-> this build leaves :latest where it is"
+          move=false
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            git fetch --tags --force --quiet
+            newest=$(git tag -l | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            echo "this tag: ${GITHUB_REF_NAME}"
+            echo "newest:   ${newest}"
+            if [ "$newest" = "${GITHUB_REF_NAME}" ]; then
+              move=true
+            fi
+          elif [ -n "${REBUILD_TAG}" ]; then
+            move=true
+          elif [ "${GITHUB_REF}" = "refs/heads/${DEFAULT_BRANCH}" ] && [ "${COMPONENTS_ONLY}" = true ]; then
+            move=true
           fi
+          echo "move=${move}" >> "$GITHUB_OUTPUT"
 
       - name: Extract metadata
         id: meta
@@ -709,10 +729,9 @@ jobs:
           # The action adds latest to every semver tag unless the flavor turns that off.
           flavor: |
             latest=false
-          # `latest` is the newest released version: the tag condition keeps
-          # unreleased main out of it, and the newest condition above keeps a
-          # re-cut of an older tag from pulling it backwards. A rebuild of the
-          # newest release moves it too. The tip of main answers to `edge`.
+          # `latest` is the newest released version, or main when only Renovate
+          # merges came after it. The newest check above keeps a re-cut of an
+          # older tag from pulling it backwards. The tip of main answers to `edge`.
           tags: |
             type=ref,event=branch,enable=${{ needs.release.outputs.tag == '' }}
             type=ref,event=pr
@@ -720,7 +739,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.tag }}
             type=semver,pattern={{major}},value=${{ needs.release.outputs.tag }}
             type=raw,value=edge,enable=${{ github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch && needs.release.outputs.tag == '' }}
-            type=raw,value=latest,enable=${{ (github.ref_type == 'tag' && steps.newest.outputs.is_newest == 'true') || needs.release.outputs.tag != '' }}
+            type=raw,value=latest,enable=${{ steps.latest.outputs.move == 'true' }}
             type=sha,format=short,enable=${{ needs.release.outputs.tag == '' }}
 
       - name: Create multi-arch manifests
