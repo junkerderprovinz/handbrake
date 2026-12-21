@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: junkerderprovinz/junkerderprovinz/.github/workflows/release-state.yml@59ddd6f5a35ac6f4a3e623b1a0b2263b8158b191 # main
+    uses: junkerderprovinz/junkerderprovinz/.github/workflows/release-state.yml@f8fde74b7a7af7e58c24ee6ee7c024effa596b08 # main
 
   # Rebuilds refresh the newest release, which is what people run, unless main
   # has moved on by Renovate commits alone and latest already carries it.
