@@ -106,7 +106,7 @@ The videos in these pictures are the trailers of Blender's open movies Sintel an
 
 - **Selkies instead of noVNC.** A hybrid VNC and H.264 stream for a smooth desktop, a real clipboard in both directions, and file upload and download from the browser.
 - **Dark by default**, with HandBrake's own GTK dark mode rather than a repaint. One variable switches to light.
-- **Watch-folder conversion.** Drop a file into `/watch` and the transcode lands in `/output` without opening the GUI. Output is written to a hidden file first and renamed when it is done, so a media scanner never picks up a half-written video. [The watch folder](docs/configuration.md#automated-watch-folder-conversion)
+- **Watch-folder conversion.** Drop a file into `/watch` and the transcode lands in `/output` without opening the GUI. Output is written to a hidden file first and renamed when it is done, so a media scanner never picks up a half-written video. With several watch folders, each can have its own preset and output folder. [The watch folder](docs/configuration.md#automated-watch-folder-conversion)
 - **Hardware encoding** with NVIDIA NVENC, and with Intel Quick Sync in a variant image. [Hardware encoding](docs/configuration.md#hardware-encoding)
 - **Hooks, a web file manager and a terminal**, with the same variable names as jlesage/handbrake, so existing templates and hook scripts keep working. [Hooks](docs/configuration.md#conversion-hooks), [Web desktop](docs/configuration.md#web-desktop-features)
 - **Multi-arch**: amd64 and arm64, both checked in CI by a smoke test that really transcodes a clip before anything is published.
