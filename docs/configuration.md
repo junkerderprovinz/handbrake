@@ -65,7 +65,11 @@ names match `jlesage/handbrake` so existing template values keep working.
 | `AUTOMATED_CONVERSION_IGNORE_DIRECTORIES` | empty | Space-separated directory basenames pruned from every watch-folder scan, matched anywhere in the tree |
 | `AUTOMATED_CONVERSION_ACTIVE_HOURS` | empty | Restrict conversion to a daily window, `HH-HH` (24h clock, e.g. `22-06` for overnight only). Empty means always active. Uses the container's `TZ` (default `Etc/UTC`), so set `TZ` first if the window should follow your local time |
 
-The preset, keep_source, overwrite_output, output-dir, and output-subdir settings support per-folder overrides by appending the watch-folder number to the variable name.  An `unset` or `empty` override falls back to its unsuffixed setting.  For example:
+`AUTOMATED_CONVERSION_PRESET`, `_KEEP_SOURCE`, `_OUTPUT_DIR`, `_OUTPUT_SUBDIR`
+and `_OVERWRITE_OUTPUT` can be set per watch folder by appending the folder's
+number, as in `jlesage/handbrake`. An unset or empty override falls back to the
+plain variable. A custom `AUTOMATED_CONVERSION_WATCH_DIR` counts as folder 1.
+
 - `AUTOMATED_CONVERSION_PRESET_1` applies to `/watch`
 - `AUTOMATED_CONVERSION_OUTPUT_DIR_2` applies to `/watch2`
 - `AUTOMATED_CONVERSION_KEEP_SOURCE_3` applies to `/watch3`

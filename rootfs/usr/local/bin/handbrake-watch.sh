@@ -376,7 +376,7 @@ watch_setting() {
                 *[!0-9]*|'') index=1 ;;
             esac
             ;;
-            *) : ;;
+        *) : ;;
     esac
     override="${setting}_${index}"
     if [ "${4:-}" = "name" ]; then
@@ -582,7 +582,6 @@ while true; do
             HB_INPUT=""
             HB_OUTPUT=""
             HB_STATUS=""
-            HB_PRESET=""
             HB_WATCH_DIR="${watch_dir}"
             run_hook post_watch_folder_processing.sh "${watch_dir}" || true
         fi
