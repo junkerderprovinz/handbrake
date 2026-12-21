@@ -49,21 +49,26 @@ names match `jlesage/handbrake` so existing template values keep working.
 | Variable | Default | Description |
 |---|---|---|
 | `AUTOMATED_CONVERSION` | `1` | Set to `0` to disable the daemon entirely |
-| `AUTOMATED_CONVERSION_PRESET` | `General/Very Fast 1080p30` | HandBrake preset, `category/name` |
+| `AUTOMATED_CONVERSION_PRESET` | `General/Very Fast 1080p30` | HandBrake preset, `category/name`; supports per-folder overrides |
 | `AUTOMATED_CONVERSION_FORMAT` | `mp4` | Output container: `mp4`, `mkv` or `webm` |
-| `AUTOMATED_CONVERSION_KEEP_SOURCE` | `1` | `0` deletes the source after a successful conversion |
+| `AUTOMATED_CONVERSION_KEEP_SOURCE` | `1` | `0` deletes the source after a successful conversion; supports per-folder overrides |
 | `AUTOMATED_CONVERSION_VIDEO_FILE_EXTENSIONS` | (built-in list) | Space-separated extensions to pick up |
 | `AUTOMATED_CONVERSION_WATCH_DIR` | `AUTO` | `AUTO` scans `/watch`…`/watchN`; any other value is used as the single watch folder |
 | `AUTOMATED_CONVERSION_MAX_WATCH_FOLDERS` | `5` | How many `/watchN` folders `AUTO` looks for |
-| `AUTOMATED_CONVERSION_OUTPUT_DIR` | `/output` | Destination folder |
-| `AUTOMATED_CONVERSION_OUTPUT_SUBDIR` | empty | A fixed subfolder, or `SAME_AS_SRC` to mirror the source tree |
-| `AUTOMATED_CONVERSION_OVERWRITE_OUTPUT` | `0` | `1` overwrites an existing output file |
+| `AUTOMATED_CONVERSION_OUTPUT_DIR` | `/output` | Destination folder; supports per-folder overrides |
+| `AUTOMATED_CONVERSION_OUTPUT_SUBDIR` | empty | A fixed subfolder, or `SAME_AS_SRC` to mirror the source tree; supports per-folder overrides |
+| `AUTOMATED_CONVERSION_OVERWRITE_OUTPUT` | `0` | `1` overwrites an existing output file; supports per-folder overrides |
 | `AUTOMATED_CONVERSION_SOURCE_STABLE_TIME` | `5` | Seconds a file must stop changing before it is picked up |
 | `AUTOMATED_CONVERSION_CHECK_INTERVAL` | `5` | Seconds between watch-folder scans |
 | `AUTOMATED_CONVERSION_HANDBRAKE_CUSTOM_ARGS` | empty | Extra `HandBrakeCLI` arguments appended to every job |
 | `AUTOMATED_CONVERSION_STAGING_DIR` | empty | Where in-progress conversions are written. Empty means `<output>/.handbrake-staging` |
 | `AUTOMATED_CONVERSION_IGNORE_DIRECTORIES` | empty | Space-separated directory basenames pruned from every watch-folder scan, matched anywhere in the tree |
 | `AUTOMATED_CONVERSION_ACTIVE_HOURS` | empty | Restrict conversion to a daily window, `HH-HH` (24h clock, e.g. `22-06` for overnight only). Empty means always active. Uses the container's `TZ` (default `Etc/UTC`), so set `TZ` first if the window should follow your local time |
+
+The preset, keep_source, overwrite_output, output-dir, and output-subdir settings support per-folder overrides by appending the watch-folder number to the variable name.  An `unset` or `empty` override falls back to its unsuffixed setting.  For example:
+- `AUTOMATED_CONVERSION_PRESET_1` applies to `/watch`
+- `AUTOMATED_CONVERSION_OUTPUT_DIR_2` applies to `/watch2`
+- `AUTOMATED_CONVERSION_KEEP_SOURCE_3` applies to `/watch3`
 
 How it behaves:
 

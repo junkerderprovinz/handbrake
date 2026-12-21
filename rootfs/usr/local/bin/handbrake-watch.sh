@@ -25,6 +25,8 @@ PRESET="${AUTOMATED_CONVERSION_PRESET:-General/Very Fast 1080p30}"
 FORMAT="$(printf '%s' "${AUTOMATED_CONVERSION_FORMAT:-mp4}" | tr '[:upper:]' '[:lower:]')"
 OUTPUT_DIR="${AUTOMATED_CONVERSION_OUTPUT_DIR:-/output}"
 OUTPUT_SUBDIR="${AUTOMATED_CONVERSION_OUTPUT_SUBDIR:-}"
+KEEP_SOURCE="${AUTOMATED_CONVERSION_KEEP_SOURCE:-1}"
+OVERWRITE_OUTPUT="${AUTOMATED_CONVERSION_OVERWRITE_OUTPUT:-0}"
 WATCH_DIR_SETTING="${AUTOMATED_CONVERSION_WATCH_DIR:-AUTO}"
 MAX_WATCH_FOLDERS="${AUTOMATED_CONVERSION_MAX_WATCH_FOLDERS:-5}"
 STABLE_TIME="${AUTOMATED_CONVERSION_SOURCE_STABLE_TIME:-5}"
@@ -89,8 +91,8 @@ HB_INPUT=""
 HB_OUTPUT=""
 HB_STATUS=""
 HB_WATCH_DIR=""
-export HB_INPUT HB_OUTPUT HB_STATUS HB_WATCH_DIR
-export HB_PRESET="${PRESET}"
+HB_PRESET=""
+export HB_INPUT HB_OUTPUT HB_STATUS HB_WATCH_DIR HB_PRESET
 export HB_FORMAT="${FORMAT}"
 
 DEFAULT_VIDEO_EXTENSIONS="mkv mp4 m4v avi mov wmv flv webm mpg mpeg m2ts mts ts vob 3gp ogv divx asf rm rmvb iso"
@@ -319,10 +321,10 @@ clear_own_locks() {
 }
 
 hb_run() {
-    # $1 = source, $2 = destination. The single place HandBrakeCLI runs.
-    local src="$1" dst="$2" rc
+    # $1 = source, $2 = destination, $3 = preset. The single place HandBrakeCLI runs.
+    local src="$1" dst="$2" preset="$3" rc
     local -a args
-    args=( --preset "${PRESET}" --input "${src}" --output "${dst}" )
+    args=( --preset "${preset}" --input "${src}" --output "${dst}" )
     [ -n "${MUX}" ] && args+=( --format "${MUX}" )
     [ "${#HB_GPU_ARGS[@]}" -gt 0 ] && args+=( "${HB_GPU_ARGS[@]}" )
     [ "${#HB_EXTRA_ARGS[@]}" -gt 0 ] && args+=( "${HB_EXTRA_ARGS[@]}" )
@@ -333,7 +335,7 @@ hb_run() {
     local -a hook_args=()
     local hook_out
     if [ -f "${HOOKS_DIR}/hb_custom_args.sh" ]; then
-        hook_out="$(/bin/sh "${HOOKS_DIR}/hb_custom_args.sh" "${src}" "${PRESET}" 2>> "${JOB_LOG}")" || hook_out=""
+        hook_out="$(/bin/sh "${HOOKS_DIR}/hb_custom_args.sh" "${src}" "${preset}" 2>> "${JOB_LOG}")" || hook_out=""
         [ -n "${hook_out}" ] && read -r -a hook_args <<< "${hook_out}"
     fi
     [ "${#hook_args[@]}" -gt 0 ] && args+=( "${hook_args[@]}" )
@@ -364,6 +366,27 @@ resolve_watch_dirs() {
     printf '%s\n' "${dirs[@]:-}"
 }
 
+watch_setting() {
+    local setting="$1" default="$2" watch_dir="$3" index=1 override selected
+    case "${watch_dir}" in
+        /watch) : ;;
+        /watch[0-9]*)
+            index="${watch_dir#/watch}"
+            case "${index}" in
+                *[!0-9]*|'') index=1 ;;
+            esac
+            ;;
+            *) : ;;
+    esac
+    override="${setting}_${index}"
+    if [ "${4:-}" = "name" ]; then
+        selected="${!override:+$override}"
+        printf '%s' "${selected:-$setting}"
+        return
+    fi
+    printf '%s' "${!override:-$default}"
+}
+
 if ! truthy "${AUTOMATED_CONVERSION:-1}"; then
     log "automated conversion is disabled (AUTOMATED_CONVERSION=${AUTOMATED_CONVERSION:-1}), idling"
     exec sleep infinity
@@ -383,8 +406,6 @@ if [ "${#WATCH_DIRS[@]}" -eq 0 ]; then
     exec sleep infinity
 fi
 
-mkdir -p "${OUTPUT_DIR}"
-
 # Refuse to run rather than fail every single conversion: an unwritable staging
 # directory is a permanent misconfiguration, not a transient error, and silently
 # retrying it forever would just fill the log.
@@ -401,22 +422,31 @@ fi
 # Leftovers from an unclean stop of this container; another instance's files
 # carry a different tag.
 find "${STAGING_DIR}" -maxdepth 1 -type f -name ".${INSTANCE}.*.partial" -delete 2>/dev/null || true
-find "${OUTPUT_DIR}" -type f -name ".${INSTANCE}.*.moving" -delete 2>/dev/null || true
 for _wd in "${WATCH_DIRS[@]}"; do
+    _output_dir="$(watch_setting AUTOMATED_CONVERSION_OUTPUT_DIR "${OUTPUT_DIR}" "${_wd}")"
+    mkdir -p "${_output_dir}"
+    find "${_output_dir}" -type f -name ".${INSTANCE}.*.moving" -delete 2>/dev/null || true
     clear_own_locks "${_wd}"
 done
 
 seed_hooks
 
 log "watching: ${WATCH_DIRS[*]}"
-log "output:   ${OUTPUT_DIR}${OUTPUT_SUBDIR:+ (subdir ${OUTPUT_SUBDIR})}  format=${FORMAT}${MUX:+ (${MUX})}"
-log "preset:   ${PRESET}   keep-source=${AUTOMATED_CONVERSION_KEEP_SOURCE:-1}   nice=${NICE_LEVEL}"
+log "format:   ${FORMAT}${MUX:+ (${MUX})}   nice=${NICE_LEVEL}"
 log "extensions: ${VIDEO_EXTENSIONS[*]}"
 log "job log:  ${JOB_LOG}   state: ${STATE_DIR}"
 log "staging:  ${STAGING_DIR}   instance: ${INSTANCE}"
 log "hooks:    ${HOOKS_DIR}   notifications=${WEB_NOTIFICATION:-0}"
 [ "${#IGNORE_DIR_NAMES[@]}" -gt 0 ] && log "ignoring directories named: ${IGNORE_DIR_NAMES[*]}"
 [ "${ACTIVE_START}" -ne -1 ] && log "active hours: ${ACTIVE_HOURS_SETTING} (idle outside this window)"
+for watch_dir in "${WATCH_DIRS[@]}"; do
+    log "settings for ${watch_dir}:"
+    log "  preset: $(watch_setting AUTOMATED_CONVERSION_PRESET "${PRESET}" "${watch_dir}")"
+    log "  keep source: $(watch_setting AUTOMATED_CONVERSION_KEEP_SOURCE "${KEEP_SOURCE}" "${watch_dir}")"
+    log "  overwrite output: $(watch_setting AUTOMATED_CONVERSION_OVERWRITE_OUTPUT "${OVERWRITE_OUTPUT}" "${watch_dir}")"
+    log "  output directory: $(watch_setting AUTOMATED_CONVERSION_OUTPUT_DIR "${OUTPUT_DIR}" "${watch_dir}")"
+    log "  output subdirectory: $(watch_setting AUTOMATED_CONVERSION_OUTPUT_SUBDIR "${OUTPUT_SUBDIR}" "${watch_dir}")"
+done
 
 declare -A SEEN_KEY
 declare -A SEEN_AT
@@ -436,6 +466,12 @@ while true; do
         WAS_ACTIVE=1
     fi
     for watch_dir in "${WATCH_DIRS[@]}"; do
+        WATCH_PRESET="$(watch_setting AUTOMATED_CONVERSION_PRESET "${PRESET}" "${watch_dir}")"
+        WATCH_KEEP_SOURCE="$(watch_setting AUTOMATED_CONVERSION_KEEP_SOURCE "${KEEP_SOURCE}" "${watch_dir}")"
+        WATCH_OVERWRITE_OUTPUT="$(watch_setting AUTOMATED_CONVERSION_OVERWRITE_OUTPUT "${OVERWRITE_OUTPUT}" "${watch_dir}")"
+        WATCH_OUTPUT_DIR="$(watch_setting AUTOMATED_CONVERSION_OUTPUT_DIR "${OUTPUT_DIR}" "${watch_dir}")"
+        WATCH_OUTPUT_SUBDIR="$(watch_setting AUTOMATED_CONVERSION_OUTPUT_SUBDIR "${OUTPUT_SUBDIR}" "${watch_dir}")"
+        HB_PRESET="${WATCH_PRESET}"
         processed=0
         while IFS= read -r -d '' src; do
             base="$(basename -- "${src}")"
@@ -464,23 +500,23 @@ while true; do
                 continue
             fi
 
-            out_base="${OUTPUT_DIR}"
-            case "${OUTPUT_SUBDIR}" in
+            out_base="${WATCH_OUTPUT_DIR}"
+            case "${WATCH_OUTPUT_SUBDIR}" in
                 "") : ;;
                 SAME_AS_SRC)
                     rel="${src#"${watch_dir}"/}"
                     rel_dir="$(dirname -- "${rel}")"
-                    [ "${rel_dir}" != "." ] && out_base="${OUTPUT_DIR}/${rel_dir}"
+                    [ "${rel_dir}" != "." ] && out_base="${WATCH_OUTPUT_DIR}/${rel_dir}"
                     ;;
-                *) out_base="${OUTPUT_DIR}/${OUTPUT_SUBDIR}" ;;
+                *) out_base="${WATCH_OUTPUT_DIR}/${WATCH_OUTPUT_SUBDIR}" ;;
             esac
             mkdir -p -- "${out_base}"
 
             stem="${base%.*}"
             dst="${out_base}/${stem}.${FORMAT}"
 
-            if [ -e "${dst}" ] && ! truthy "${AUTOMATED_CONVERSION_OVERWRITE_OUTPUT:-0}"; then
-                log "skip '${base}': ${dst} already exists (AUTOMATED_CONVERSION_OVERWRITE_OUTPUT=0)"
+            if [ -e "${dst}" ] && ! truthy "${WATCH_OVERWRITE_OUTPUT}"; then
+                log "skip '${base}': ${dst} already exists ($(watch_setting AUTOMATED_CONVERSION_OVERWRITE_OUTPUT "${OVERWRITE_OUTPUT}" "${watch_dir}" name)=${WATCH_OVERWRITE_OUTPUT})"
                 printf '%s\n' "${key}" >> "${DONE_LIST}"
                 release_lock
                 continue
@@ -490,7 +526,7 @@ while true; do
             HB_OUTPUT="${dst}"
             HB_STATUS=""
             HB_WATCH_DIR="${watch_dir}"
-            if ! run_hook pre_conversion.sh "${dst}" "${src}" "${PRESET}"; then
+            if ! run_hook pre_conversion.sh "${dst}" "${src}" "${WATCH_PRESET}"; then
                 log "pre_conversion.sh refused '${base}', skipping it (recorded as failed)"
                 printf '%s\n' "${key}" >> "${FAILED_LIST}"
                 release_lock
@@ -503,7 +539,7 @@ while true; do
             log "converting '${src}' -> '${dst}'"
             started="$(date +%s)"
             processed=$(( processed + 1 ))
-            if hb_run "${src}" "${CURRENT_PARTIAL}" \
+            if hb_run "${src}" "${CURRENT_PARTIAL}" "${WATCH_PRESET}" \
                && [ -s "${CURRENT_PARTIAL}" ] \
                && finalise_output "${CURRENT_PARTIAL}" "${dst}"; then
                 CURRENT_PARTIAL=""
@@ -511,10 +547,10 @@ while true; do
                 log "done '${base}' in ${took}s -> ${dst}"
                 notify normal "Conversion finished" "${base} in ${took}s"
                 HB_STATUS="0"
-                if truthy "${AUTOMATED_CONVERSION_KEEP_SOURCE:-1}"; then
+                if truthy "${WATCH_KEEP_SOURCE}"; then
                     printf '%s\n' "${key}" >> "${DONE_LIST}"
                 elif rm -f -- "${src}" 2>/dev/null && [ ! -e "${src}" ]; then
-                    log "removed source '${src}' (AUTOMATED_CONVERSION_KEEP_SOURCE=0)"
+                    log "removed source '${src}' ($(watch_setting AUTOMATED_CONVERSION_KEEP_SOURCE "${KEEP_SOURCE}" "${watch_dir}" name)=${WATCH_KEEP_SOURCE})"
                     unset "SEEN_KEY[${src}]" "SEEN_AT[${src}]"
                 else
                     # KEEP_SOURCE=0 relies on the file being gone; a failed rm
@@ -536,7 +572,7 @@ while true; do
 
             # Runs for success and failure alike, and only after the finished
             # file already reached its final path. Its exit code is ignored.
-            run_hook post_conversion.sh "${HB_STATUS}" "${dst}" "${src}" "${PRESET}" || true
+            run_hook post_conversion.sh "${HB_STATUS}" "${dst}" "${src}" "${WATCH_PRESET}" || true
             release_lock
         done < <(find_watch_dir "${watch_dir}")
 
@@ -546,6 +582,7 @@ while true; do
             HB_INPUT=""
             HB_OUTPUT=""
             HB_STATUS=""
+            HB_PRESET=""
             HB_WATCH_DIR="${watch_dir}"
             run_hook post_watch_folder_processing.sh "${watch_dir}" || true
         fi
