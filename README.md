@@ -88,15 +88,19 @@ If it has earned a place on your server or computer, toss a coin to your knight:
 
 The videos in these pictures are the trailers of Blender's open movies Sintel and Big Buck Bunny (CC BY 3.0, Blender Foundation), loaded in a test container.
 
-<p align="center">
-  <img src=".github/assets/screenshots/handbrake-main.png" alt="HandBrake in a browser window with the Sintel trailer loaded and a frame of it in the preview" width="100%">
-  <br><em>HandBrake's own GTK dark mode, with a source loaded and the Fast 1080p30 preset picked</em>
-</p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-main.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-main-light.png" alt="HandBrake in dark mode with the Sintel trailer loaded, its encoding settings on the left and a frame of the film in the preview" width="100%"></picture></p>
 
-<p align="center">
-  <img src=".github/assets/screenshots/handbrake-queue.png" alt="The HandBrake queue with one trailer encoding and a second one waiting" width="100%">
-  <br><em>The queue works through one encode after another while you do something else</em>
-</p>
+### Video in, your format out
+
+This is the full HandBrake desktop app in your browser. Open a video, pick a preset and press Start.
+
+<br>
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-queue.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-queue-light.png" alt="The HandBrake queue with the Sintel trailer encoding, eleven more trailers waiting and the settings of the running job beside them" width="100%"></picture></p>
+
+### Queue it up, walk away
+
+Line up as many videos as you like and let your server work through them. You can also drop files into the watch folder.
 
 <br>
 
