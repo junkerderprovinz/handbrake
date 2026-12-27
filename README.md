@@ -88,19 +88,17 @@ If it has earned a place on your server or computer, toss a coin to your knight:
 
 The videos in these pictures are the trailers of Blender's open movies Sintel and Big Buck Bunny (CC BY 3.0, Blender Foundation), loaded in a test container.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-main.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-main-light.png" alt="HandBrake in dark mode with the Sintel trailer loaded, its encoding settings on the left and a frame of the film in the preview" width="100%"></picture></p>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-main.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-main-light.png" alt="HandBrake in dark mode with the Sintel trailer loaded, its encoding settings on the left and a frame of the film in the preview" width="100%"></picture><br>
+  This is the full HandBrake desktop app in your browser.
+</p>
 
-### Video in, your format out
+<br><br>
 
-This is the full HandBrake desktop app in your browser. Open a video, pick a preset and press Start.
-
-<br>
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-queue.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-queue-light.png" alt="The HandBrake queue with the Sintel trailer encoding, eleven more trailers waiting and the settings of the running job beside them" width="100%"></picture></p>
-
-### Queue it up, walk away
-
-Line up as many videos as you like and let your server work through them. You can also drop files into the watch folder.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-queue.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/screenshots/handbrake-queue-light.png" alt="The HandBrake queue with the Sintel trailer encoding, eleven more trailers waiting and the settings of the running job beside them" width="100%"></picture><br>
+  Line up as many videos as you like and let your server work through them.
+</p>
 
 <br>
 
