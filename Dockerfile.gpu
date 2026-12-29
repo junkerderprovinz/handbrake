@@ -34,7 +34,7 @@
 #
 ARG BASE_IMAGE=ghcr.io/junkerderprovinz/handbrake:latest@sha256:057e2ada177128b2b27b5163a613e7ccb5cb97c477d5d0f971e05b8efd60960e
 # renovate: datasource=github-releases depName=HandBrake/HandBrake
-ARG HANDBRAKE_TAG=1.11.2
+ARG HANDBRAKE_TAG=1.12.0
 
 # The builder is the same image as the runtime stage, so glibc and every system
 # library the new binary links against are identical. It also carries the QSV
