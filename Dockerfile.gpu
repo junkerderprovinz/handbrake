@@ -32,7 +32,7 @@
 #
 #   docker build -f Dockerfile.gpu -t handbrake:gpu-full .
 #
-ARG BASE_IMAGE=ghcr.io/junkerderprovinz/handbrake:latest@sha256:057e2ada177128b2b27b5163a613e7ccb5cb97c477d5d0f971e05b8efd60960e
+ARG BASE_IMAGE=ghcr.io/junkerderprovinz/handbrake:latest@sha256:c0c53c8c5ae5ba8f4e9b6dfb44b05d225c20b4191dd2c1d1db1af2e3dbd40f47
 # renovate: datasource=github-releases depName=HandBrake/HandBrake
 ARG HANDBRAKE_TAG=1.12.0
 
