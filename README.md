@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/handbrake-banner-dark.png">
-    <img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/handbrake-banner.png" alt="HandBrake for Unraid" width="100%">
+    <img src="https://raw.githubusercontent.com/junkerderprovinz/handbrake/main/.github/assets/handbrake-banner.png" alt="HandBrake" width="100%">
   </picture>
 </p>
 
@@ -17,11 +17,11 @@
 <br>
 
 <p align="center">
-A modern, plug-and-play Docker image for <b>HandBrake</b> on Unraid. The full
+A modern, plug-and-play Docker image for <b>HandBrake</b>. The full
 transcoder GUI in your browser via Selkies, <b>dark by default</b> using
 HandBrake's own native GTK dark mode, plus a <b>watch-folder converter</b> that
 transcodes anything you drop into <code>/watch</code> without opening the UI at
-all. Everything is configurable from the Unraid template, no SSH or config-file
+all. Everything is set through the container's settings, no SSH or config-file
 editing required.
 </p>
 

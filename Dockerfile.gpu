@@ -151,4 +151,4 @@ RUN set -eux; \
     echo "handbrake-gpu-full: $(head -n 1 /usr/local/share/handbrake-version.txt)"
 
 LABEL org.opencontainers.image.title="handbrake-gpu-full"
-LABEL org.opencontainers.image.description="HandBrake for Unraid with a source-built HandBrakeCLI (--enable-qsv --enable-vce --enable-nvenc), fixing the Ubuntu package's QSV muxing bug and adding AMD VCE via AMF. AMD VCE needs AMD's proprietary AMF runtime mounted in from the host."
+LABEL org.opencontainers.image.description="HandBrake with a source-built HandBrakeCLI (--enable-qsv --enable-vce --enable-nvenc), fixing the Ubuntu package's QSV muxing bug and adding AMD VCE via AMF. AMD VCE needs AMD's proprietary AMF runtime mounted in from the host."

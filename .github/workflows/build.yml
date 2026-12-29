@@ -797,5 +797,5 @@ jobs:
           repository: ${{ vars.DOCKERHUB_USERNAME }}/handbrake
           # Docker Hub caps this at 100 characters, so it is the repo's own
           # description trimmed to fit rather than a second, drifting blurb.
-          short-description: "HandBrake for Unraid: the full video transcoder in your browser, with an automated watch folder."
+          short-description: "The full HandBrake video transcoder in your browser, with an automated watch folder."
           enable-url-completion: true

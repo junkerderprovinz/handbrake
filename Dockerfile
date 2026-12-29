@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 #
-# HandBrake for Unraid, community edition, on the LinuxServer Selkies base:
+# HandBrake, community edition, on the LinuxServer Selkies base:
 # HandBrake's GTK4 GUI on a web desktop, HandBrakeCLI with a watch-folder
 # daemon, and HandBrake's native dark mode on by default.
 #
@@ -18,7 +18,7 @@ FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
 
 LABEL maintainer="junkerderprovinz"
 LABEL org.opencontainers.image.title="handbrake"
-LABEL org.opencontainers.image.description="HandBrake for Unraid: the full video transcoder in your browser via Selkies, dark by default, with an automated watch-folder converter"
+LABEL org.opencontainers.image.description="The full HandBrake video transcoder in your browser via Selkies, dark by default, with an automated watch-folder converter"
 LABEL org.opencontainers.image.source="https://github.com/junkerderprovinz/handbrake"
 LABEL org.opencontainers.image.licenses="AGPL-3.0-only"
 LABEL org.opencontainers.image.vendor="junkerderprovinz"

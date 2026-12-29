@@ -41,7 +41,7 @@ case "${HANDBRAKE_THEME:-dark}" in
     *) TH="Dark Mode" ;;
 esac
 
-/usr/local/bin/print-banner.sh "HandBrake for Unraid" "${TH} · Selkies · GTK4" 2>/dev/null || true
+/usr/local/bin/print-banner.sh "HandBrake" "${TH} · Selkies · GTK4" 2>/dev/null || true
 
 # Plain ANSI codes rather than tput, which needs a terminfo database a minimal
 # container may not have.
